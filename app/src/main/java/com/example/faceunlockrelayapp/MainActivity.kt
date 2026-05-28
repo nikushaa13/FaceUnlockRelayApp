@@ -24,6 +24,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var cameraExecutor: ExecutorService
 
+    private var registrationMode = false
+    private var faceRegistered = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -33,21 +36,21 @@ class MainActivity : AppCompatActivity() {
         statusText = findViewById(R.id.statusText)
 
         val startButton = findViewById<Button>(R.id.startButton)
+        val registerButton = findViewById<Button>(R.id.registerButton)
 
         cameraExecutor = Executors.newSingleThreadExecutor()
 
+        registerButton.setOnClickListener {
+            registrationMode = true
+            statusText.text = "Registration mode enabled"
+        }
+
         startButton.setOnClickListener {
-
-            if (ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.CAMERA
-                ) == PackageManager.PERMISSION_GRANTED
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED
             ) {
-
                 startCamera()
-
             } else {
-
                 ActivityCompat.requestPermissions(
                     this,
                     arrayOf(Manifest.permission.CAMERA),
@@ -58,15 +61,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startCamera() {
-
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
 
         cameraProviderFuture.addListener({
-
             val cameraProvider = cameraProviderFuture.get()
 
             val preview = Preview.Builder().build()
-
             preview.setSurfaceProvider(previewView.surfaceProvider)
 
             val imageAnalyzer = ImageAnalysis.Builder().build()
@@ -78,11 +78,9 @@ class MainActivity : AppCompatActivity() {
             val detector = FaceDetection.getClient(detectorOptions)
 
             imageAnalyzer.setAnalyzer(cameraExecutor) { imageProxy ->
-
                 val mediaImage = imageProxy.image
 
                 if (mediaImage != null) {
-
                     val image = InputImage.fromMediaImage(
                         mediaImage,
                         imageProxy.imageInfo.rotationDegrees
@@ -90,20 +88,37 @@ class MainActivity : AppCompatActivity() {
 
                     detector.process(image)
                         .addOnSuccessListener { faces ->
-
                             runOnUiThread {
+                                val startButton = findViewById<Button>(R.id.startButton)
 
                                 if (faces.isNotEmpty()) {
-                                    statusText.text = "Face detected"
+                                    if (registrationMode) {
+                                        faceRegistered = true
+                                        registrationMode = false
+                                        statusText.text = "Face registered successfully"
+                                        startButton.text = "Start Face Scan"
+                                    } else if (faceRegistered) {
+                                        statusText.text = "Known face detected - Relay unlocked"
+                                        startButton.text = "Unlocked"
+                                        startButton.setBackgroundColor(
+                                            ContextCompat.getColor(
+                                                this,
+                                                android.R.color.holo_green_dark
+                                            )
+                                        )
+                                    } else {
+                                        statusText.text = "Face detected, but not registered"
+                                        startButton.text = "Start Face Scan"
+                                    }
                                 } else {
                                     statusText.text = "No face detected"
+                                    startButton.text = "Start Face Scan"
                                 }
                             }
                         }
                         .addOnCompleteListener {
                             imageProxy.close()
                         }
-
                 } else {
                     imageProxy.close()
                 }

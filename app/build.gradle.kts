@@ -4,16 +4,12 @@ plugins {
 
 android {
     namespace = "com.example.faceunlockrelayapp"
-    compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
-    }
+    compileSdk = 34
 
     defaultConfig {
         applicationId = "com.example.faceunlockrelayapp"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 34
         versionCode = 1
         versionName = "1.0"
 
@@ -47,6 +43,8 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.3.4")
     implementation("androidx.camera:camera-lifecycle:1.3.4")
     implementation("androidx.camera:camera-view:1.3.4")
+
+    implementation("org.tensorflow:tensorflow-lite-task-vision:0.4.4")
 
     implementation("com.google.mlkit:face-detection:16.1.7")
 
